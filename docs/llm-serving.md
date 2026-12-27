@@ -19,6 +19,8 @@ The agent can use `http://ollama.llm-serving.svc.cluster.local:11434/v1` when ru
 
 Minikube, kubectl, Argo CD in the `argocd` namespace, a default dynamic storage class and internet access for the first image/model download. Check available RAM and disk first. The PVC requests 8 GiB for the comparison models. One replica uses a Recreate strategy with a ReadWriteOnce volume.
 
+The deployment uses the community-maintained [Alpine Ollama CPU image](https://hub.docker.com/r/alpine/ollama/tags) at version 0.40.21. The official GPU-inclusive image timed out while pulling on the laptop. The smaller image is pinned to its multi-platform index digest and runs on CPU. Its publisher and build recipe can be reviewed in the [image source repository](https://github.com/alpine-docker/ollama). Verify an actual model response after deployment.
+
 ## Deploy through GitOps
 
 Merge this branch to `main` after the Part 1 backend PR has merged. The Application points at `main`, so it cannot sync this branch before merge. From the group repository root:
