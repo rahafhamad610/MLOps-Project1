@@ -17,6 +17,14 @@ spec:
       labels:
         app: ollama
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       initContainers:
         - name: download-model
           image: ollama/ollama:0.40.21
@@ -37,6 +45,10 @@ spec:
           env:
             - name: OLLAMA_HOST
               value: "127.0.0.1:11434"
+            - name: OLLAMA_MODELS
+              value: /models
+            - name: HOME
+              value: /tmp
             - name: MODEL_NAME
               valueFrom:
                 configMapKeyRef:
@@ -44,7 +56,14 @@ spec:
                   key: model
           volumeMounts:
             - name: models
-              mountPath: /root/.ollama
+              mountPath: /models
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
           resources:
             requests:
               cpu: 250m
@@ -62,6 +81,10 @@ spec:
           env:
             - name: OLLAMA_HOST
               value: "0.0.0.0:11434"
+            - name: OLLAMA_MODELS
+              value: /models
+            - name: HOME
+              value: /tmp
             - name: OLLAMA_NUM_PARALLEL
               value: "1"
             - name: OLLAMA_CONTEXT_LENGTH
@@ -93,8 +116,17 @@ spec:
             periodSeconds: 20
           volumeMounts:
             - name: models
-              mountPath: /root/.ollama
+              mountPath: /models
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
       volumes:
         - name: models
           persistentVolumeClaim:
             claimName: ollama-models
+        - name: tmp
+          emptyDir: {}
