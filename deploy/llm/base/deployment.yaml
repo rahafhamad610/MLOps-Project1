@@ -27,7 +27,8 @@ spec:
           type: RuntimeDefault
       initContainers:
         - name: download-model
-          image: ollama/ollama:0.40.21
+          image: alpine/ollama:0.40.21@sha256:c42df91bffe26786b94bbe28a88e8c533f1d64da90773bbcee5c1d61a5f1b088
+          imagePullPolicy: IfNotPresent
           command: ["/bin/sh", "-c"]
           args:
             - |
@@ -73,7 +74,8 @@ spec:
               memory: 3Gi
       containers:
         - name: ollama
-          image: ollama/ollama:0.40.21
+          image: alpine/ollama:0.40.21@sha256:c42df91bffe26786b94bbe28a88e8c533f1d64da90773bbcee5c1d61a5f1b088
+          imagePullPolicy: IfNotPresent
           args: ["serve"]
           ports:
             - name: http
