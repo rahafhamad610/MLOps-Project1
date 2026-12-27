@@ -1,0 +1,24 @@
+name: llm-serving-check
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "deploy/llm/**"
+      - "deploy/argocd/llm-application.yaml"
+      - "scripts/benchmark_llm.py"
+      - "tests/test_llm_benchmark.py"
+      - ".github/workflows/llm-serving-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Render Kubernetes manifests
+        run: kubectl kustomize deploy/llm/base > /dev/null
+      - name: Test benchmark helpers
+        run: python3 -m unittest discover -s tests -p test_llm_benchmark.py
