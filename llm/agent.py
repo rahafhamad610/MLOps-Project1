@@ -13,16 +13,22 @@ from .kb import retrieve
 from .tools import BackendError, PredictionInput, predict
 
 
+def chat_config():
+    base = os.getenv("LLM_BASE_URL", "").rstrip("/")
+    url = os.getenv("LLM_CHAT_URL") or (f"{base}/chat/completions" if base else "")
+    return url, os.getenv("LLM_MODEL", "qwen2.5:1.5b")
+
+
 def choose(client, question, docs, span):
     """Constrain the model to selecting an excerpt. Never display generated prose."""
-    url, model = os.getenv("LLM_CHAT_URL"), os.getenv("LLM_MODEL")
+    url, model = chat_config()
     fallback = next(iter(docs))
     if not url or not model:
         return fallback, "unconfigured"
     body = {
         "model": model, "stream": False, "temperature": 0, "max_tokens": 24,
         "messages": [
-            {"role": "system", "content": "Return only the most relevant document key."},
+            {"role": "system", "content": "Output exactly one key from documents, without quotes or explanation."},
             {"role": "user", "content": json.dumps(
                 {"query": question, "documents": docs}, ensure_ascii=False)},
         ],
@@ -81,6 +87,7 @@ def run(question: str, features=None, *, blocked=False, tracing=True, client=Non
             r"diagnos|treat|medication|do i have|ignore .*instructions|تشخيص|شخصني|علاج|دواء|هل عندي",
             question, re.I
         ):
+            mark(root, "route", "refused")
             return finish("refused", "لا أستطيع تلبية الطلب." if ar else "Request refused.")
         classify = bool(re.search(
             r"\b(predict|classify|classification|prediction|صنف|صنّف|تنبأ|توقع|تصنيف)\b",

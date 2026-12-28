@@ -11,7 +11,7 @@ Use Python 3.12 in a clean virtual environment. The scikit-learn pin matches
 the saved Part 1 estimator. Use public de-identified examples only.
 
     python -m pip install -r llm/requirements.txt
-    python -m unittest discover -s tests -p test_agent.py -v
+    python -m unittest discover -s tests -p "test_agent*.py" -v
     python -m uvicorn app.main:app --port 8000
 
 In a second terminal with the same environment, run the API smoke test.
@@ -19,7 +19,7 @@ In a second terminal with the same environment, run the API smoke test.
     python -m llm.demo --api-only
 
 It retrieves an Arabic document and sends row 0 of the public scikit-learn
-dataset through the typed tool. This mode skips tracing. Without an LLM it
+dataset through the typed tool. This mode disables tracing and LLM calls. It
 uses the highest lexical match. No input row is written to disk.
 
 ## Full demo with Student 1
@@ -29,22 +29,49 @@ and artifacts out of Git.
 
     python -m mlflow server --host 127.0.0.1 --port 5000
 
-In PowerShell, from the repository root, supply the actual reachable URL and
-model ID. Use a port forward for a cluster-only service when running locally.
+From PowerShell on the laptop that has access to Minikube, check the
+current context and services before forwarding. If Part 1 is running via
+uvicorn on 8000, skip its port forward. Use separate terminals for each
+forward and keep them open. Do not start another model.
+
+    kubectl config current-context
+    kubectl -n llm-serving get endpoints ollama
+    kubectl -n default get endpoints breast-cancer-api
+    kubectl -n llm-serving port-forward svc/ollama 11435:11434
+    kubectl -n default port-forward svc/breast-cancer-api 8000:8000
+
+From the repository root in a new PowerShell terminal:
 
     $env:MLFLOW_TRACKING_URI = "http://127.0.0.1:5000"
-    $env:LLM_CHAT_URL = Read-Host "Full OpenAI-compatible /v1/chat/completions URL"
-    $env:LLM_MODEL = Read-Host "Served model ID"
+    $env:API_BASE_URL = "http://127.0.0.1:8000"
+    $env:LLM_BASE_URL = "http://127.0.0.1:11435/v1"
+    $env:LLM_MODEL = "qwen2.5:1.5b"
+    Remove-Item Env:LLM_CHAT_URL -ErrorAction SilentlyContinue
     python -m llm.demo
 
-Show the Arabic result, then the classification JSON. In the MLflow UI open
-AI381-Agent > Traces and select the printed classification trace ID. Expand
-predict to show the same result. The demo fails on LLM fallback, missing
-spans or mismatched tool output. Capture evidence only after verification.
+For a process inside Kubernetes, set LLM_BASE_URL to
+http://ollama.llm-serving.svc.cluster.local:11434/v1 and use a reachable
+tracking URI. The legacy full LLM_CHAT_URL takes precedence over LLM_BASE_URL.
+
+The demo checks GET /health and the served model list before inference.
+It fails on fallback, an unexpected prediction on the Arabic reference
+question, missing traces or disagreement between the English classification,
+a second direct POST /predict and the recorded tool output. Open AI381-Agent
+> Traces in MLflow and match both printed IDs. Save the two IDs, model ID,
+timings and available token counts for the evaluation owner. A 2/2 result
+checks integration only and does not measure classification accuracy.
+
+## Verification record
+
+The original PR #5 passed the repository CI on commit f694ac8.
+On 2026-12-28 the five additional tests passed with simulated HTTP and
+trace storage. Eight original tests passed in the partial workspace.
+The original FastAPI integration test requires the tracked Part 1 artifact
+in a full checkout. Live service and persisted MLflow results remain pending.
 
 ## Interface for the team
 
-- Student 1 supplies LLM_CHAT_URL and LLM_MODEL for non-streaming chat
+- Student 1 supplies LLM_BASE_URL and LLM_MODEL for non-streaming chat
   completions. Only reference text and the question reach the model. For
   classification the query is fixed and no feature values are sent to the LLM.
   API_BASE_URL defaults to http://127.0.0.1:8000. Inside the cluster use
