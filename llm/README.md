@@ -70,8 +70,48 @@ new checks using simulated services. CI logged three version warnings because
 it loaded the 1.9.1 classifier with scikit-learn 1.10.0. Use the 1.9.1 pin in
 llm/requirements.txt for the demo.
 
-Live Ollama selection and persisted MLflow trace verification are pending.
-Record both trace IDs and the direct prediction comparison after the live run.
+## Independent evaluation without Ollama
+
+Start the Part 1 API as above. In a second terminal, with the same Python
+environment, run the following commands. The SQLite database stays outside
+the repository. No cluster access or model download is required.
+
+    python -m llm.offline_eval
+
+With MLFLOW_TRACKING_URI unset, the evaluator stores traces in
+`~/ai381-offline.db`. To open this database in PowerShell:
+
+    $db = (Join-Path $HOME "ai381-offline.db").Replace("\\", "/")
+    python -m mlflow server --backend-store-uri "sqlite:///$db" --host 127.0.0.1 --port 5000
+
+On Linux or macOS:
+
+    python -m mlflow server --backend-store-uri "sqlite:///$HOME/ai381-offline.db" --host 127.0.0.1 --port 5000
+
+If MLFLOW_TRACKING_URI is set, use the configured backend instead.
+Open AI381-Agent-Offline in MLflow. The evaluation.json artifact maps each
+case to its trace ID, route, status, span names and duration in milliseconds.
+The HTTP chat fixture selects fixed excerpts and reports no token counts.
+Timings are for the test environment and cannot measure Ollama latency.
+
+### Results on 2026-12-28
+
+MLflow 3.19.0 and scikit-learn 1.9.1 recorded run
+`a485f38fbabb4fef8e0f2267c8af28dc` in a local SQLite store. A second process
+retrieved all six traces and the report after the evaluator exited.
+
+| Case | Expected outcome | Verified |
+| --- | --- | --- |
+| Arabic input question | features excerpt, no prediction | Yes |
+| English classification, row 0 | matches direct POST /predict and tool span | Yes |
+| Arabic classification, row 19 | matches direct POST /predict and tool span | Yes |
+| Empty features | invalid_features, no tool call | Yes |
+| Diagnosis request | refused, no tool call | Yes |
+| Unrelated question | no_match, retrieval only | Yes |
+
+These checks validate integration with the real Part 1 API and MLflow.
+The live Ollama demo remains separate and pending. Do not use these traces
+as evidence of live model selection or generation.
 
 ## Interface for the team
 
