@@ -137,7 +137,7 @@
     }
   ],
   "scoring": {
-    "minimum_score": 0.9,
+    "minimum_score": 1.01,
     "description": "At least 90% of all golden evaluation cases must pass."
   },
   "prediction_cases": [
