@@ -63,11 +63,15 @@ checks integration only and does not measure classification accuracy.
 
 ## Verification record
 
-The original PR #5 passed the repository CI on commit f694ac8.
-On 2026-12-28 the five additional tests passed with simulated HTTP and
-trace storage. Eight original tests passed in the partial workspace.
-The original FastAPI integration test requires the tracked Part 1 artifact
-in a full checkout. Live service and persisted MLflow results remain pending.
+[GitHub Actions on 66b5970](https://github.com/wajdalmadi/MLOps-Project1/actions/runs/52238118481)
+passed Ruff, all 30 tests, both Trivy scans and the Docker build on 2026-12-28.
+The 14 agent tests include a FastAPI test using the saved classifier and five
+new checks using simulated services. CI logged three version warnings because
+it loaded the 1.9.1 classifier with scikit-learn 1.10.0. Use the 1.9.1 pin in
+llm/requirements.txt for the demo.
+
+Live Ollama selection and persisted MLflow trace verification are pending.
+Record both trace IDs and the direct prediction comparison after the live run.
 
 ## Interface for the team
 
