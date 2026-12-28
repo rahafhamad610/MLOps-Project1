@@ -32,7 +32,7 @@ def verify_trace(result, route):
     import mlflow
 
     for _ in range(20):
-        trace = mlflow.get_trace(result["trace_id"])
+        trace = mlflow.get_trace(result["trace_id"], flush=True)
         if trace:
             break
         time.sleep(0.5)

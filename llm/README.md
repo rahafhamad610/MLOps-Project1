@@ -12,6 +12,7 @@ the saved Part 1 estimator. Use public de-identified examples only.
 
     python -m pip install -r llm/requirements.txt
     python -m unittest discover -s tests -p "test_agent*.py" -v
+    python -m unittest discover -s tests -p "test_structured_selection.py" -v
     python -m uvicorn app.main:app --port 8000
 
 In a second terminal with the same environment, run the API smoke test.
@@ -110,8 +111,25 @@ retrieved all six traces and the report after the evaluator exited.
 | Unrelated question | no_match, retrieval only | Yes |
 
 These checks validate integration with the real Part 1 API and MLflow.
-The live Ollama demo remains separate and pending. Do not use these traces
-as evidence of live model selection or generation.
+These offline traces are separate from the live verification below. They do
+not establish live model selection or generation.
+
+## Live verification with Student 1 on 2026-12-28
+
+The real qwen2.5:1.5b service passed both demo cases after applying the
+structured-selection fix. The original free-text selection returned
+invalid_selection. The updated request constrains document_id to the available
+reference keys and rejects unknown keys, extra JSON fields and malformed output.
+The LLM span records its returned content and available token usage.
+
+The 14 existing agent tests and four added selection tests passed before the
+live run. A separate process then loaded both persisted traces and checked
+positive token counts, totals and successful model selection. See
+[the live verification record](../docs/student2-live-verification.md).
+
+The demo now requests flush=True when retrieving a trace so pending asynchronous
+writes finish before verification. The original recorded run used polling and
+logged temporary trace-read warnings before both traces became readable.
 
 ## Interface for the team
 
