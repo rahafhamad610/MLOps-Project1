@@ -23,7 +23,9 @@ class ServingTests(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
         self.row = load_breast_cancer(as_frame=True).data.iloc[0].to_dict()
-        self.expected = {"label": "Benign", "class_id": 1, "probability_malignant": 0.09}
+        self.expected = {
+            "label": "Benign", "class_id": 1, "probability_malignant": 0.09
+        }
         self.calls = []
         self.client = httpx.Client(transport=httpx.MockTransport(self.respond))
         self.addCleanup(self.client.close)
@@ -92,7 +94,9 @@ class ServingTests(unittest.TestCase):
         with patch.dict(sys.modules, mlflow=tracker), redirect_stdout(io.StringIO()):
             evaluate(self.client)
             self.assertEqual(tracker.get_trace.call_count, 2)
-            self.assertEqual(self.calls, ["/health", "/v1/models", "/v1/chat/completions",
-                                          "/predict", "/v1/chat/completions", "/predict"])
+            self.assertEqual(self.calls, [
+                "/health", "/v1/models", "/v1/chat/completions",
+                "/predict", "/v1/chat/completions", "/predict",
+            ])
             with self.assertRaisesRegex(SystemExit, "Stored tool output"):
                 verify_trace({"trace_id": "example", "prediction": {}}, "predict")
