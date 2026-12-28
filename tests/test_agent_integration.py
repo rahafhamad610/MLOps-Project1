@@ -94,6 +94,8 @@ class ServingTests(unittest.TestCase):
         with patch.dict(sys.modules, mlflow=tracker), redirect_stdout(io.StringIO()):
             evaluate(self.client)
             self.assertEqual(tracker.get_trace.call_count, 2)
+            self.assertTrue(all(call.kwargs == {"flush": True}
+                                for call in tracker.get_trace.call_args_list))
             self.assertEqual(self.calls, [
                 "/health", "/v1/models", "/v1/chat/completions",
                 "/predict", "/v1/chat/completions", "/predict",

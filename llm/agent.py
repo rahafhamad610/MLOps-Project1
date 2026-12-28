@@ -26,9 +26,20 @@ def choose(client, question, docs, span):
     if not url or not model:
         return fallback, "unconfigured"
     body = {
-        "model": model, "stream": False, "temperature": 0, "max_tokens": 24,
+        "model": model, "stream": False, "temperature": 0, "max_tokens": 64,
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+                "name": "document_selection", "strict": True,
+                "schema": {
+                    "type": "object",
+                    "properties": {"document_id": {"type": "string", "enum": list(docs)}},
+                    "required": ["document_id"], "additionalProperties": False,
+                },
+            },
+        },
         "messages": [
-            {"role": "system", "content": "Output exactly one key from documents, without quotes or explanation."},
+            {"role": "system", "content": "Choose the most relevant document. Return only a JSON object with document_id set to exactly one key from documents."},
             {"role": "user", "content": json.dumps(
                 {"query": question, "documents": docs}, ensure_ascii=False)},
         ],
@@ -49,9 +60,20 @@ def choose(client, question, docs, span):
                 counts[target] = count
         if counts and span is not None:
             span.set_attribute("mlflow.chat.tokenUsage", counts)
-        key = data["choices"][0]["message"]["content"].strip()
-        if key in docs:
-            return key, "ok"
+        content = data["choices"][0]["message"]["content"].strip()
+        if span is not None:
+            span.set_outputs({"content": content})
+        # Keep exact-key responses compatible with earlier endpoint fixtures.
+        if content in docs:
+            return content, "ok"
+        try:
+            selection = json.loads(content)
+        except ValueError:
+            return fallback, "invalid_selection"
+        if isinstance(selection, dict) and set(selection) == {"document_id"}:
+            key = selection["document_id"]
+            if isinstance(key, str) and key in docs:
+                return key, "ok"
         return fallback, "invalid_selection"
     except (httpx.HTTPError, httpx.InvalidURL, ValueError, KeyError, TypeError,
             IndexError, AttributeError):
